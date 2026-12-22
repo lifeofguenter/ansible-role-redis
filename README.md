@@ -15,6 +15,19 @@ one), and no other version, the distribution's included.
 
 Search and query indexes only database 0.
 
+packages.redis.io's signing key is part of the role (`files/redis.asc`,
+fingerprint `7D18B3118601AE8E7164060C1DAFBC586C45B649`). It replaces the
+key Redis revoked in December 2026, which 0.2.0 fetched from an address
+that now answers 403. A host that 0.2.0 set up fails every apt update until
+it has the new key, so where another role runs apt before this one, import
+the key first:
+
+```yaml
+- ansible.builtin.import_role:
+    name: lifeofguenter.redis
+    tasks_from: key
+```
+
 ## Requirements
 
 Debian 12 or 13, or Ubuntu 22.04 or 24.04: the releases packages.redis.io

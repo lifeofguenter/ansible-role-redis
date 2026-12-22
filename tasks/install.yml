@@ -12,6 +12,9 @@
     cache_valid_time: 3600
   become: true
 
+- name: Import key.yml
+  ansible.builtin.import_tasks: key.yml
+
 - name: Add the packages.redis.io repository
   ansible.builtin.deb822_repository:
     name: redis
@@ -19,11 +22,12 @@
     uris: https://packages.redis.io/deb
     suites: '{{ ansible_distribution_release }}'
     components: main
-    signed_by: https://packages.redis.io/gpg
+    signed_by: /etc/apt/keyrings/redis.asc
   become: true
 
 # apt's lists are refreshed at most hourly, but at once while they have
-# nothing from packages.redis.io yet: the repository was just added.
+# nothing from packages.redis.io yet (the repository was just added) or the
+# key has changed: apt would not read lists signed for the old one.
 - name: Find packages.redis.io's package lists
   ansible.builtin.find:
     paths: /var/lib/apt/lists
@@ -51,7 +55,7 @@
       - redis-tools
     state: latest
     update_cache: true
-    cache_valid_time: '{{ (redis_apt_lists.matched > 0) | ternary(3600, 0) }}'
+    cache_valid_time: '{{ (redis_apt_lists.matched > 0 and redis_apt_key is not changed) | ternary(3600, 0) }}'
     dpkg_options: force-confdef,force-confold
   become: true
   notify: redis_restart

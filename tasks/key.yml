@@ -1,0 +1,30 @@
+---
+
+# packages.redis.io's signing key, kept in this role rather than fetched:
+# the key before it was compromised and revoked, and the address it came from
+# (https://packages.redis.io/gpg) now answers 403. Fingerprint
+# 7D18 B311 8601 AE8E 7164  060C 1DAF BC58 6C45 B649, as Redis gives it
+# (https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/).
+#
+# It replaces the revoked key in the file where earlier releases put that.
+# A host that still trusts the revoked key fails every apt update, so a
+# playbook whose earlier roles run apt imports this first:
+# tasks_from: key.
+- name: Create /etc/apt/keyrings
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  become: true
+
+- name: Add packages.redis.io's signing key
+  ansible.builtin.copy:
+    src: redis.asc
+    dest: /etc/apt/keyrings/redis.asc
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+  register: redis_apt_key
